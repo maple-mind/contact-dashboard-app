@@ -62,7 +62,9 @@ export function AssigneeChanger({
 	return (
 		<div>
 			<Select value={current} onValueChange={handleChange}>
-				<SelectTrigger className="w-full">{currentName}</SelectTrigger>
+				<SelectTrigger className="w-full" aria-label="担当者">
+					{currentName}
+				</SelectTrigger>
 				<SelectContent>
 					<SelectItem value={UNASSIGNED}>未割当</SelectItem>
 					{users.map((user) => (

@@ -49,7 +49,7 @@ export function StatusChanger({
 	return (
 		<div>
 			<Select value={optimisticStatus} onValueChange={handleChange}>
-				<SelectTrigger className="w-full">
+				<SelectTrigger className="w-full" aria-label="ステータス">
 					{INQUIRY_STATUS_LABELS[optimisticStatus]}
 				</SelectTrigger>
 				<SelectContent>
