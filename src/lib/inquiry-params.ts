@@ -37,8 +37,9 @@ export function parseSort(value: ParamValue): SortField {
 	return SORTABLE_FIELDS.find((f) => f === value) ?? "createdAt";
 }
 
-export function parseOrder(value: ParamValue): SortOrder {
-	return value === "asc" ? "asc" : "desc";
+export function parseOrder(value: ParamValue, sort: SortField): SortOrder {
+	if (value === "asc" || value === "desc") return value;
+	return DEFAULT_SORT_ORDERS[sort];
 }
 
 export function parseQuery(value: ParamValue) {
@@ -54,12 +55,14 @@ export type ListParams = {
 };
 
 export function parseListParams(params: { [key: string]: ParamValue }) {
+	const sort = parseSort(params.sort);
+
 	return {
 		status: parseStatus(params.status),
 		q: parseQuery(params.q),
 		page: parsePage(params.page),
-		sort: parseSort(params.sort),
-		order: parseOrder(params.order),
+		sort,
+		order: parseOrder(params.order, sort),
 	};
 }
 
@@ -70,7 +73,9 @@ export function buildListQuery({ status, q, page, sort, order }: ListParams) {
 	if (status) params.set("status", status);
 	if (q) params.set("q", q);
 	if (sort && sort !== "createdAt") params.set("sort", sort);
-	if (order && order !== "desc") params.set("order", order);
+	if (order && order !== DEFAULT_SORT_ORDERS[sort ?? "createdAt"]) {
+		params.set("order", order);
+	}
 	if (page && page > 1) params.set("page", String(page));
 
 	const query = params.toString();

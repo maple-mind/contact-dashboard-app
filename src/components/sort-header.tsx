@@ -22,7 +22,10 @@ export function SortHeader({
 	const searchParams = useSearchParams();
 
 	const currentSort = parseSort(searchParams.get("sort") ?? undefined);
-	const currentOrder = parseOrder(searchParams.get("order") ?? undefined);
+	const currentOrder = parseOrder(
+		searchParams.get("order") ?? undefined,
+		currentSort,
+	);
 	const isActive = currentSort === field;
 
 	const nextOrder = isActive
