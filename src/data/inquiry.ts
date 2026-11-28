@@ -2,18 +2,15 @@ import { cache } from "react";
 import { prisma } from "@/lib/prisma";
 import { requireSession } from "@/lib/session";
 import type { InquiryStatus, Prisma } from "@/generated/prisma/client";
-import { canTransition } from "@/lib/inquiry-status";
+import {
+	canAccessInquiry,
+	canChangeStatus,
+	visibilityFilter,
+} from "@/lib/inquiry-permissions";
 import type { ActionResult } from "@/lib/types";
 import type { SortField, SortOrder } from "@/lib/inquiry-params";
 
 const PER_PAGE = 20;
-
-function visibilityFilter(user: {
-	id: string;
-	role: string;
-}): Prisma.InquiryWhereInput {
-	return user.role === "ADMIN" ? {} : { assigneeId: user.id };
-}
 
 export async function getInquiries(params: {
 	status: InquiryStatus | undefined;
@@ -84,7 +81,7 @@ export const getInquiryById = cache(async (id: string) => {
 		return null;
 	}
 
-	if (session.user.role !== "ADMIN" && inquiry.assigneeId !== session.user.id) {
+	if (!canAccessInquiry(session.user, inquiry)) {
 		return null;
 	}
 
@@ -138,7 +135,7 @@ async function checkInquiryWriteAccess(inquiryId: string) {
 		};
 	}
 
-	if (session.user.role !== "ADMIN" && inquiry.assigneeId !== session.user.id) {
+	if (!canAccessInquiry(session.user, inquiry)) {
 		return {
 			ok: false as const,
 			message: "この問い合わせを操作する権限がありません",
@@ -158,14 +155,14 @@ export async function updateStatus(
 		return access;
 	}
 
-	const isAdmin = access.session.user.role === "ADMIN";
-
-	if (!isAdmin && !canTransition(access.inquiry.status, nextStatus)) {
-		return { ok: false, message: "このステータスには変更できません" };
-	}
-
 	if (access.inquiry.status === nextStatus) {
 		return { ok: true };
+	}
+
+	if (
+		!canChangeStatus(access.session.user, access.inquiry.status, nextStatus)
+	) {
+		return { ok: false, message: "このステータスには変更できません" };
 	}
 
 	await prisma.$transaction([
@@ -212,9 +209,7 @@ export async function updateAssignee(
 	}
 
 	// 担当者が自分以外に引き継いだ場合、この問い合わせは閲覧できなくなる
-	const canStillView =
-		access.session.user.role === "ADMIN" ||
-		assigneeId === access.session.user.id;
+	const canStillView = canAccessInquiry(access.session.user, { assigneeId });
 
 	if (access.inquiry.assigneeId === assigneeId) {
 		return { ok: true, canStillView };
