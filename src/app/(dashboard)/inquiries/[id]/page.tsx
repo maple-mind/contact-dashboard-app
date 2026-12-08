@@ -6,6 +6,7 @@ import { StatusChanger } from "@/components/status-changer";
 import { AssigneeChanger } from "@/components/assignee-changer";
 import { CommentForm } from "@/components/comment-form";
 import { InquiryTimeline } from "@/components/inquiry-timeline";
+import { ReplyDraft } from "@/components/reply-draft";
 import { getInquiryById, getAssignableUsers } from "@/data/inquiry";
 import { requireSession } from "@/lib/session";
 import { buildListQuery, parseListParams } from "@/lib/inquiry-params";
@@ -96,17 +97,15 @@ export default async function InquiryDetailPage({
 						</dd>
 
 						<dt className="text-muted-foreground">受信日時</dt>
-						<dd>
-							{formatDateTime(inquiry.createdAt)}
-						</dd>
+						<dd>{formatDateTime(inquiry.createdAt)}</dd>
 
 						<dt className="text-muted-foreground">最終更新</dt>
-						<dd>
-							{formatDateTime(inquiry.updatedAt)}
-						</dd>
+						<dd>{formatDateTime(inquiry.updatedAt)}</dd>
 					</dl>
 				</aside>
 			</div>
+
+			<ReplyDraft inquiryId={inquiry.id} />
 
 			<section className="mt-8">
 				<h2 className="mb-2 font-medium">
